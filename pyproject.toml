@@ -1,0 +1,16 @@
+[project]
+name = "smart-llm-router"
+version = "0.1.0"
+description = "Cascade Smart LLM Router & Cost/Latency Gate combining deterministic fast-path rules, typed probabilistic decisions (Choice/Score/Escalate), and selective generative LLM escalation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
