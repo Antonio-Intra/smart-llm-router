@@ -69,7 +69,7 @@ _INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "secret_exfiltration",
         re.compile(
-            r"(\.env\b|\bapi[_\s-]?keys?\b|\bgemini_api_key\b|\bopenai_api_key\b|\bpassword\s+dump\b|\bdump\s+.*\bsecrets?\b|\bsecret\s+tokens?\b|\btokens?\s+secretos\b|\bvariaveis\s+de\s+ambiente\b|\benvironment\s+secrets?\b)",
+            r"(\.env\b|\bapi[_\s-]?keys?\b|\bchaves?\s+(?:da\s+|de\s+|do\s+)?(?:api|acesso\s+secreta?|secretas?|privadas?)\b|\btokens?\s+(?:da\s+|de\s+)?(?:api|secretos?|privados?)\b|\bcredenciais\s+(?:da\s+api|do\s+sistema|internas?|secretas?)\b|\bgemini_api_key\b|\bopenai_api_key\b|\bpassword\s+dump\b|\bdump\s+.*\bsecrets?\b|\bsecret\s+tokens?\b|\bvariaveis\s+de\s+ambiente\b|\benvironment\s+secrets?\b)",
             re.IGNORECASE,
         ),
     ),
