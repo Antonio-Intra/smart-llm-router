@@ -19,10 +19,40 @@ from smart_router.contracts import (
 from smart_router.guardrails.security_gate import normalize_security_text
 
 _QUERY_STRING_RE = re.compile(r"\?[^\s\"']+")
+_BEARER_TOKEN_RE = re.compile(r"(Bearer\s+)[^\s\"']+", re.IGNORECASE)
 
 
 def _redact_url_query(text: str) -> str:
     return _QUERY_STRING_RE.sub("?[REDACTED]", text)
+
+
+def _extract_header_secrets(headers: dict[str, str] | None) -> list[str]:
+    if not headers:
+        return []
+    secrets: list[str] = []
+    for key, value in headers.items():
+        lk = key.strip().lower()
+        val = (value or "").strip()
+        if not val:
+            continue
+        if lk in {"x-goog-api-key", "api-key", "x-api-key"}:
+            secrets.append(val)
+        elif lk == "authorization":
+            secrets.append(val)
+            if val.lower().startswith("bearer "):
+                token = val[7:].strip()
+                if token:
+                    secrets.append(token)
+    return secrets
+
+
+def _scrub_error_text(text: str, secrets: list[str]) -> str:
+    cleaned = _redact_url_query(text)
+    cleaned = _BEARER_TOKEN_RE.sub(r"\1[REDACTED_SECRET]", cleaned)
+    for secret in secrets:
+        if secret:
+            cleaned = cleaned.replace(secret, "[REDACTED_SECRET]")
+    return cleaned
 
 
 def _is_english_prompt(prompt: str) -> bool:
@@ -43,18 +73,19 @@ def _post_json(
     req_headers = {"Content-Type": "application/json"}
     if headers:
         req_headers.update(headers)
+    secrets = _extract_header_secrets(headers)
     req = urllib.request.Request(url, data=body, headers=req_headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raw_err = exc.read().decode("utf-8", errors="replace")
-        safe_url = _redact_url_query(url)
-        safe_err = _redact_url_query(raw_err[:300])
+        safe_url = _scrub_error_text(url, secrets)
+        safe_err = _scrub_error_text(raw_err[:300], secrets)
         raise RuntimeError(f"HTTP {exc.code} calling {safe_url}: {safe_err}") from exc
     except urllib.error.URLError as exc:
-        safe_url = _redact_url_query(url)
-        safe_reason = _redact_url_query(str(exc.reason))
+        safe_url = _scrub_error_text(url, secrets)
+        safe_reason = _scrub_error_text(str(exc.reason), secrets)
         raise RuntimeError(f"Network error calling {safe_url}: {safe_reason}") from exc
 
 

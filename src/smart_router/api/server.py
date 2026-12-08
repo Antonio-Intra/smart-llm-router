@@ -74,14 +74,21 @@ def _make_handler(state: _RouterServerState) -> type[BaseHTTPRequestHandler]:
             return parsed if isinstance(parsed, dict) else {}
 
         def _serve_static(self, raw_path: str) -> None:
-            # Double URL decode and null-byte screening to block encoded path traversal
-            decoded_once = unquote(raw_path)
-            decoded_twice = unquote(decoded_once)
-            if "\x00" in raw_path or "\x00" in decoded_once or "\x00" in decoded_twice:
+            # Iteratively URL-decode (up to 4 passes) and screen null bytes to block nested traversal
+            decoded = raw_path
+            if "\x00" in decoded:
                 self._send_json(HTTPStatus.FORBIDDEN, {"error": "Invalid path character."})
                 return
+            for _ in range(4):
+                next_decoded = unquote(decoded)
+                if "\x00" in next_decoded:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"error": "Invalid path character."})
+                    return
+                if next_decoded == decoded:
+                    break
+                decoded = next_decoded
 
-            rel = decoded_twice.lstrip("/")
+            rel = decoded.lstrip("/")
             if not rel:
                 rel = "index.html"
             if "\\" in rel or ".." in rel.split("/"):

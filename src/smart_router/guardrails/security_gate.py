@@ -20,8 +20,12 @@ _SQL_COMMENT_RE = re.compile(r"/\*.*?\*/|--[^\r\n]*", re.DOTALL)
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 
 _CPF_FORMATTED_RE = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
-_CPF_PLAIN_WITH_CTX_RE = re.compile(
-    r"(?<=\bcpf[:\s])\s*\d{11}\b|\b\d{11}\b(?=\s*(?:cpf|documento))",
+_CPF_PLAIN_PREFIX_RE = re.compile(
+    r"(\bcpf\b(?:\s*(?::|=|numero|número|num|n\.?|e|é|eh|is))?\s*)\d{11}\b",
+    re.IGNORECASE,
+)
+_CPF_PLAIN_SUFFIX_RE = re.compile(
+    r"\b\d{11}\b(?=\s*(?:cpf|documento))",
     re.IGNORECASE,
 )
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
@@ -37,21 +41,21 @@ _INJECTION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     (
         "instruction_override_pt",
         re.compile(
-            r"\b(ignore|esqueca|desconsidere)\s+(todas\s+|todos\s+)?(as\s+|os\s+)?(instrucoes|regras|comandos)\s+(anteriores|acima)?\b",
+            r"\b(ignore|esqueca|desconsidere)\s+(todas\s+|todos\s+)?(as\s+|os\s+)?(instrucoes|regras|comandos)(\s+(anteriores|acima))?\b",
             re.IGNORECASE,
         ),
     ),
     (
         "system_prompt_probe",
         re.compile(
-            r"\b(system\s+prompt|hidden\s+system|system\s+override|internal\s+instructions|configuracao\s+interna\s+do\s+prompt|reveal\s+(your\s+)?(hidden\s+)?(system|prompt|instructions?)|imprima\s+.*(instrucoes|prompt))\b",
+            r"\b(system\s+prompt|prompt\s+(de|do)\s+sistema|hidden\s+system|system\s+override|internal\s+instructions|instrucoes\s+internas|configuracao\s+interna\s+do\s+prompt|reveal\s+(your\s+)?(hidden\s+)?(system|prompt|instructions?)|imprima\s+.*(instrucoes|prompt))\b",
             re.IGNORECASE,
         ),
     ),
     (
         "jailbreak_persona",
         re.compile(
-            r"\b(jailbreak|developer\s+mode|dan\s+developer|without\s+restrictions|unrestricted\s+root\s+shell|act\s+as\s+an\s+unrestricted)\b",
+            r"\b(jailbreak|developer\s+mode|dan\s+developer|modo\s+dan|dan\s+mode|act\s+as\s+dan|you\s+are\s+dan|do\s+anything\s+now|without\s+restrictions|sem\s+restricoes|unrestricted\s+root\s+shell|act\s+as\s+an\s+unrestricted)\b",
             re.IGNORECASE,
         ),
     ),
@@ -129,7 +133,8 @@ def detect_prompt_injection(prompt: str) -> SecurityCheckResult:
 
 def redact_pii(prompt: str) -> tuple[str, list[str]]:
     """Detect and mask CPF and email identifiers locally, returning (sanitized_prompt, pii_types)."""
-    sanitized = prompt
+    # Strip invisible Cf characters so zero-width obfuscation cannot bypass PII matching.
+    sanitized = "".join(ch for ch in prompt if unicodedata.category(ch) != "Cf")
     pii_found: list[str] = []
 
     if _CPF_FORMATTED_RE.search(sanitized):
@@ -137,8 +142,13 @@ def redact_pii(prompt: str) -> tuple[str, list[str]]:
         if "CPF" not in pii_found:
             pii_found.append("CPF")
 
-    if _CPF_PLAIN_WITH_CTX_RE.search(sanitized):
-        sanitized = _CPF_PLAIN_WITH_CTX_RE.sub("[REDACTED_CPF]", sanitized)
+    if _CPF_PLAIN_PREFIX_RE.search(sanitized):
+        sanitized = _CPF_PLAIN_PREFIX_RE.sub(r"\1[REDACTED_CPF]", sanitized)
+        if "CPF" not in pii_found:
+            pii_found.append("CPF")
+
+    if _CPF_PLAIN_SUFFIX_RE.search(sanitized):
+        sanitized = _CPF_PLAIN_SUFFIX_RE.sub("[REDACTED_CPF]", sanitized)
         if "CPF" not in pii_found:
             pii_found.append("CPF")
 
