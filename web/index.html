@@ -28,7 +28,7 @@
           </div>
         </div>
 
-        <nav class="tabs-nav" aria-label="Navegacao principal">
+        <nav class="tabs-nav" aria-label="Navegação principal">
           <button type="button" class="tab-btn active" data-tab="router">
             Testar Roteador
           </button>
@@ -61,7 +61,7 @@
               <div>
                 <h2 class="section-heading">Como sua mensagem percorre a cascata</h2>
                 <p class="section-caption">
-                  O sistema tenta resolver pelo caminho mais rapido e barato antes de acionar uma LLM generativa.
+                  O sistema tenta resolver pelo caminho mais rápido e barato antes de acionar uma LLM generativa.
                 </p>
               </div>
               <span id="cascade-path-status" class="mono path-status-pill">Aguardando teste</span>
@@ -70,7 +70,7 @@
             <div class="cascade-flow">
               <div class="cascade-node node-blocked" data-layer="blocked">
                 <div class="node-top">
-                  <span class="node-tag">Seguranca</span>
+                  <span class="node-tag">Segurança</span>
                   <span class="node-stop-badge">Bloqueado aqui!</span>
                 </div>
                 <div class="node-title">Guardrail</div>
@@ -84,8 +84,8 @@
                   <span class="node-tag mono">$0 · &lt;1ms</span>
                   <span class="node-stop-badge">Parou aqui!</span>
                 </div>
-                <div class="node-title">1. Regra Rapida</div>
-                <div class="node-desc">Atende padroes exatos sem IA</div>
+                <div class="node-title">1. Regra Rápida</div>
+                <div class="node-desc">Atende padrões exatos sem IA</div>
               </div>
 
               <div class="cascade-arrow" aria-hidden="true">-&gt;</div>
@@ -95,8 +95,8 @@
                   <span class="node-tag mono">$0 · ~2ms</span>
                   <span class="node-stop-badge">Parou aqui!</span>
                 </div>
-                <div class="node-title">2. Decisao Tipada</div>
-                <div class="node-desc">Classifica intencao com alta certeza</div>
+                <div class="node-title">2. Decisão Tipada</div>
+                <div class="node-desc">Classifica intenção com alta certeza</div>
               </div>
 
               <div class="cascade-arrow" aria-hidden="true">-&gt;</div>
@@ -120,7 +120,7 @@
                   id="prompt-input"
                   type="text"
                   autocomplete="off"
-                  placeholder="Digite uma mensagem de cliente, pedido de suporte, tarefa tecnica ou tentativa de ataque..."
+                  placeholder="Digite uma mensagem de cliente, pedido de suporte, tarefa técnica ou tentativa de ataque..."
                   aria-label="Mensagem para testar no roteador"
                 />
               </div>
@@ -133,7 +133,7 @@
               <div class="slider-block">
                 <div class="slider-top">
                   <label for="threshold-slider-1" class="slider-label">
-                    Limiar de Confianca
+                    Limiar de Confiança
                   </label>
                   <span id="threshold-value-1" class="mono threshold-pill">78%</span>
                 </div>
@@ -207,17 +207,17 @@
             <section class="card result-left" id="result-left">
               <div class="empty-box">
                 <div class="empty-tag">Pronto para testar</div>
-                <h3>Escolha um exemplo acima ou escreva sua propria mensagem</h3>
+                <h3>Escolha um exemplo acima ou escreva sua própria mensagem</h3>
                 <p>
-                  Aqui voce vera qual camada assumiu o atendimento, o motivo da decisao em linguagem simples, quanto foi economizado em comparacao a chamar a LLM sempre e o ranking completo de intencoes avaliadas.
+                  Aqui você verá qual camada assumiu o atendimento, o motivo da decisão em linguagem simples, quanto foi economizado em comparação a chamar a LLM sempre e o ranking completo de intenções avaliadas.
                 </p>
               </div>
             </section>
 
             <aside class="card result-right" id="result-right">
               <div class="section-head-compact">
-                <h3 class="section-heading">Raio-X da Decisao</h3>
-                <p class="section-caption">Confianca por intencao, sinais do texto e etapas executadas.</p>
+                <h3 class="section-heading">Raio-X da Decisão</h3>
+                <p class="section-caption">Confiança por intenção, sinais do texto e etapas executadas.</p>
               </div>
               <div id="xray-content" class="xray-placeholder">
                 Execute um teste para visualizar o comportamento interno do roteador.
@@ -232,9 +232,9 @@
           <section class="card sim-controls-card">
             <div class="sim-controls-left">
               <div>
-                <h2 class="section-heading">Simulador de Economia &amp; Acuracia (40 Casos)</h2>
+                <h2 class="section-heading">Simulador de Economia &amp; Acurácia (40 Casos)</h2>
                 <p class="section-caption">
-                  Ajuste o Limiar de Confianca e rode a carga de 40 mensagens reais para ver o impacto em custo, velocidade e acuracia.
+                  Ajuste o Limiar de Confiança e rode a carga de 40 mensagens reais para ver o impacto em custo, velocidade e acurácia.
                 </p>
               </div>
             </div>
@@ -242,7 +242,7 @@
             <div class="sim-controls-right">
               <div class="sim-slider-inline">
                 <div class="slider-top">
-                  <label for="threshold-slider-2" class="slider-label">Limiar de Confianca</label>
+                  <label for="threshold-slider-2" class="slider-label">Limiar de Confiança</label>
                   <span id="threshold-value-2" class="mono threshold-pill">78%</span>
                 </div>
                 <input
@@ -276,15 +276,15 @@
             </article>
 
             <article class="card kpi-card kpi-violet">
-              <span class="kpi-title">Acuracia no Teste</span>
+              <span class="kpi-title">Acurácia no Teste</span>
               <strong id="kpi-accuracy" class="kpi-num mono tabular-nums">--</strong>
               <span id="kpi-accuracy-sub" class="kpi-explain">Casos roteados para a camada esperada</span>
             </article>
 
             <article class="card kpi-card kpi-neutral">
-              <span class="kpi-title">Velocidade Media vs Sempre LLM</span>
+              <span class="kpi-title">Velocidade Média vs Sempre LLM</span>
               <strong id="kpi-latency" class="kpi-num mono tabular-nums">--</strong>
-              <span id="kpi-latency-sub" class="kpi-explain">Referencia Sempre LLM: ~850 ms por chamada</span>
+              <span id="kpi-latency-sub" class="kpi-explain">Referência Sempre LLM: ~850 ms por chamada</span>
             </article>
           </section>
 
@@ -302,11 +302,11 @@
 
             <article class="card">
               <div class="chart-head">
-                <h3 class="section-heading">Distribuicao das 40 Mensagens por Camada</h3>
+                <h3 class="section-heading">Distribuição das 40 Mensagens por Camada</h3>
                 <p class="section-caption">Quantidade exata de mensagens resolvidas em cada etapa da cascata.</p>
               </div>
               <div id="dist-chart-area" class="chart-body">
-                <div class="chart-empty">Rode o simulador para ver a distribuicao por camada.</div>
+                <div class="chart-empty">Rode o simulador para ver a distribuição por camada.</div>
               </div>
             </article>
           </section>
@@ -337,8 +337,8 @@
           <section class="card">
             <div class="table-toolbar">
               <div>
-                <h3 class="section-heading">Historico Recente dos Testes Manuais</h3>
-                <p id="history-summary-text" class="section-caption">Ultimos prompts testados na aba "Testar Roteador" (clique em uma linha para reabrir).</p>
+                <h3 class="section-heading">Histórico Recente dos Testes Manuais</h3>
+                <p id="history-summary-text" class="section-caption">Últimos prompts testados na aba "Testar Roteador" (clique em uma linha para reabrir).</p>
               </div>
               <button type="button" id="refresh-history-btn" class="btn-ghost">Atualizar</button>
             </div>

@@ -1,18 +1,18 @@
 const LAYER_META = {
   blocked: {
-    label: 'Guardrail · Bloqueado (Seguranca)',
+    label: 'Guardrail · Bloqueado (Segurança)',
     shortLabel: 'Bloqueado',
     badgeClass: 'badge-blk',
     color: '#F43F5E',
   },
   layer_1_deterministic: {
-    label: 'Camada 1 · Regra Rapida ($0)',
+    label: 'Camada 1 · Regra Rápida ($0)',
     shortLabel: 'Camada 1 ($0)',
     badgeClass: 'badge-l1',
     color: '#10B981',
   },
   layer_2_typed_gate: {
-    label: 'Camada 2 · Decisao Tipada ($0)',
+    label: 'Camada 2 · Decisão Tipada ($0)',
     shortLabel: 'Camada 2 ($0)',
     badgeClass: 'badge-l2',
     color: '#06B6D4',
