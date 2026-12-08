@@ -195,13 +195,22 @@ class DemoLLMProvider(BaseLayer3Provider):
 
 
 class GeminiProvider(BaseLayer3Provider):
-    """Google Gemini REST adapter sending API key strictly via x-goog-api-key header."""
+    """Google Gemini REST adapter with x-goog-api-key header auth and 503/429 model failover."""
 
     provider_type = ProviderType.GEMINI
+    _FALLBACK_MODELS: tuple[str, ...] = ("gemini-3-flash-preview", "gemini-3.1-flash-lite")
 
     def __init__(self, config: RuntimeConfig) -> None:
         self.api_key = config.gemini_api_key
         self.model = config.gemini_model or "gemini-3-flash-preview"
+        self.last_used_model = self.model
+
+    def _candidate_models(self) -> list[str]:
+        candidates = [self.model]
+        for fallback in self._FALLBACK_MODELS:
+            if fallback not in candidates:
+                candidates.append(fallback)
+        return candidates
 
     def generate(
         self,
@@ -211,30 +220,55 @@ class GeminiProvider(BaseLayer3Provider):
     ) -> tuple[str, int]:
         if not self.api_key:
             raise RuntimeError("GEMINI_API_KEY is not configured.")
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:generateContent"
-        )
         system_inst = _build_escalation_system_prompt(choice, signals)
         payload = {
             "system_instruction": {"parts": [{"text": system_inst}]},
             "contents": [{"parts": [{"text": sanitized_prompt}]}],
             "generationConfig": {"temperature": 0.2},
         }
-        data = _post_json(
-            url,
-            payload,
-            headers={"x-goog-api-key": self.api_key},
-            timeout_s=45.0,
-        )
-        candidates = data.get("candidates", [])
-        if not candidates:
-            raise RuntimeError("Gemini returned no candidates.")
-        parts = candidates[0].get("content", {}).get("parts", [])
-        answer = "".join(str(p.get("text", "")) for p in parts).strip()
-        usage = data.get("usageMetadata", {})
-        out_tokens = int(usage.get("candidatesTokenCount") or max(1, len(answer) // 4))
-        return answer, out_tokens
+        headers = {"x-goog-api-key": self.api_key}
+        last_exc: Exception | None = None
+        candidates = self._candidate_models()
+
+        for idx, model_name in enumerate(candidates):
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model_name}:generateContent"
+            )
+            for attempt in range(2):
+                try:
+                    data = _post_json(
+                        url,
+                        payload,
+                        headers=headers,
+                        timeout_s=45.0,
+                    )
+                    self.last_used_model = model_name
+                    candidates_resp = data.get("candidates", [])
+                    if not candidates_resp:
+                        raise RuntimeError("Gemini returned no candidates.")
+                    parts = candidates_resp[0].get("content", {}).get("parts", [])
+                    answer = "".join(str(p.get("text", "")) for p in parts).strip()
+                    usage = data.get("usageMetadata", {})
+                    out_tokens = int(usage.get("candidatesTokenCount") or max(1, len(answer) // 4))
+                    return answer, out_tokens
+                except RuntimeError as exc:
+                    msg = str(exc)
+                    is_transient = "HTTP 503" in msg or "HTTP 429" in msg
+                    last_exc = exc
+                    if not is_transient:
+                        raise
+                    if attempt == 0:
+                        time.sleep(0.5)
+                        continue
+                    # Transient 503/429 persisted: failover to next Gemini model if available
+                    if idx + 1 < len(candidates):
+                        break
+                    raise
+
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError("Gemini failover exhausted without response.")
 
 
 class OpenAICompatProvider(BaseLayer3Provider):

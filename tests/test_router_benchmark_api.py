@@ -523,3 +523,30 @@ def test_api_server_end_to_end_endpoints(tmp_path: Path) -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=5.0)
+
+
+def test_gemini_provider_automatic_failover_on_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    from smart_router.layers import llm_provider
+
+    called_urls: list[str] = []
+
+    def fake_post_json(url: str, payload: dict, headers: dict | None = None, timeout_s: float = 45.0) -> dict:
+        called_urls.append(url)
+        if "gemini-3.1-flash-lite" in url:
+            raise RuntimeError("HTTP 503 calling https://generativelanguage.googleapis.com: UNAVAILABLE")
+        return {
+            "candidates": [{"content": {"parts": [{"text": "Resposta via modelo failover"}]}}],
+            "usageMetadata": {"candidatesTokenCount": 14},
+        }
+
+    monkeypatch.setattr(llm_provider, "_post_json", fake_post_json)
+    monkeypatch.setattr(llm_provider.time, "sleep", lambda _s: None)
+
+    cfg = RuntimeConfig(gemini_api_key="test-key-failover", gemini_model="gemini-3.1-flash-lite")
+    provider = llm_provider.GeminiProvider(cfg)
+    answer, tokens = provider.generate("Compare arquiteturas SQS vs Kafka.")
+
+    assert answer == "Resposta via modelo failover"
+    assert tokens == 14
+    assert provider.last_used_model == "gemini-3-flash-preview"
+    assert len(called_urls) == 3  # 2 attempts on primary + 1 successful failover
