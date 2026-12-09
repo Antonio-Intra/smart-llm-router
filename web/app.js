@@ -105,7 +105,8 @@ function syncThresholdSliders(pctInt) {
   });
 }
 
-function switchTab(tabName) {
+function switchTab(tabName, options = {}) {
+  const { skipLoad = false } = options;
   appState.activeTab = tabName;
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -113,7 +114,7 @@ function switchTab(tabName) {
   document.querySelectorAll('.tab-panel').forEach((panel) => {
     panel.classList.toggle('active', panel.id === `tab-${tabName}`);
   });
-  if (tabName === 'simulator') {
+  if (tabName === 'simulator' && !skipLoad) {
     loadSimulatorData();
   }
 }
@@ -722,9 +723,46 @@ function bindEvents() {
   });
 }
 
+async function applyUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  if ([...params.keys()].length === 0) {
+    return;
+  }
+
+  const tabParam = params.get('tab');
+  const promptParam = params.get('prompt');
+  const autorunParam = params.get('autorun');
+  const shouldAutorun = autorunParam === '1' || autorunParam === 'true';
+
+  if (tabParam === 'simulator') {
+    if (shouldAutorun) {
+      switchTab('simulator', { skipLoad: true });
+      await runBenchmark();
+    } else {
+      switchTab('simulator');
+    }
+    return;
+  }
+
+  if (tabParam === 'router') {
+    switchTab('router');
+  }
+
+  if (promptParam) {
+    const input = document.getElementById('prompt-input');
+    if (input) {
+      input.value = promptParam;
+    }
+    if (shouldAutorun) {
+      await runRoutePrompt(promptParam);
+    }
+  }
+}
+
 async function init() {
   bindEvents();
   await loadHealthAndIntents();
+  await applyUrlParams();
 }
 
 init();
